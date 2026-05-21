@@ -20,6 +20,7 @@
 10. [Screens & Features](#-screens--features)
 11. [Admin Access](#-admin-access)
 12. [Common Errors & Fixes](#-common-errors--fixes)
+13. [config.properties — Database Credentials](#-configproperties--database-credentials)
 
 ---
 
@@ -83,6 +84,8 @@ StudentPortal/
 ├── run.sh                        ← Run every time to start the app
 │
 ├── database_setup.sql            ← SQL script to create the students table in Neon
+├── config.properties             ← ⚠️ YOUR DB CREDENTIALS GO HERE (never push to GitHub)
+├── .gitignore                    ← Excludes config.properties, out/, lib/ from Git
 └── README.md                     ← This file
 ```
 
@@ -481,7 +484,38 @@ CREATE TABLE students (
 
 ---
 
-### Step 3 — Make Scripts Executable (One Time Only)
+### Step 3 — Create `config.properties`
+
+This file holds your Neon database credentials. **It is never pushed to GitHub** (it's in `.gitignore`).
+
+Create a file called `config.properties` in the **root of your project** (same level as `src/`, `lib/`, `run.sh`):
+
+```
+StudentPortal/
+└── config.properties   ← create this file here
+```
+
+Paste this inside it and save:
+
+```properties
+DB_URL=jdbc:postgresql://ep-jolly-math-aobhtwb9.c-2.ap-southeast-1.aws.neon.tech/neondb?sslmode=require
+DB_USER=neondb_owner
+DB_PASSWORD=npg_4rNHBWvVn5sf
+```
+
+> ⚠️ **Important:** This file is read by `DBConnection.java` at runtime using `java.util.Properties`. If this file is missing or in the wrong folder, the app will fail to connect to the database.
+
+Also create a `.gitignore` file in the same root folder to protect your credentials:
+
+```
+config.properties
+out/
+lib/
+```
+
+---
+
+### Step 4 — Make Scripts Executable (One Time Only)
 
 ```bash
 chmod +x setup.sh compile.sh run.sh
@@ -489,7 +523,7 @@ chmod +x setup.sh compile.sh run.sh
 
 ---
 
-### Step 4 — Run Setup Script
+### Step 5 — Run Setup Script
 
 ```bash
 ./setup.sh
@@ -658,6 +692,63 @@ This is acceptable for a college project. In a real-world app, admin credentials
 | JDBC | `DBConnection.java`, `StudentDAO.java` |
 | Event-Driven Programming | All Swing button listeners |
 | JTable | `AdminDashboard.java` — displays all students |
+
+---
+
+## 🔑 `config.properties` — Database Credentials
+
+This project reads the Neon database credentials from a file called `config.properties` instead of hardcoding them directly in Java. This is the **standard Java way** of handling external configuration.
+
+### Why not hardcode credentials?
+
+If you push your project to GitHub with hardcoded credentials in `.java` files, anyone can see your database username and password. Using `config.properties` + `.gitignore` keeps them private.
+
+### Where to place it
+
+```
+StudentPortal/
+├── src/
+├── lib/
+├── config.properties   ← RIGHT HERE, in the root folder
+├── run.sh
+└── ...
+```
+
+### What to put inside it
+
+```properties
+DB_URL=jdbc:postgresql://ep-jolly-math-aobhtwb9.c-2.ap-southeast-1.aws.neon.tech/neondb?sslmode=require
+DB_USER=neondb_owner
+DB_PASSWORD=npg_4rNHBWvVn5sf
+```
+
+### How Java reads it (`DBConnection.java`)
+
+```java
+Properties props = new Properties();
+FileInputStream fis = new FileInputStream("config.properties");
+props.load(fis);
+
+URL      = props.getProperty("DB_URL");
+USER     = props.getProperty("DB_USER");
+PASSWORD = props.getProperty("DB_PASSWORD");
+```
+
+`java.util.Properties` is a built-in Java class — no extra library needed. It reads `key=value` pairs from the file and lets you fetch them by key name.
+
+### Protect it with `.gitignore`
+
+Create a `.gitignore` file in the root folder with this content:
+
+```
+config.properties
+out/
+lib/
+```
+
+This tells Git to never track these files. So your credentials stay on your machine only.
+
+> ⚠️ **If you clone this project on a new machine**, you must manually create `config.properties` again with your credentials — it won't be in the repo.
 
 ---
 
